@@ -1,0 +1,1 @@
+Use flat, layered craft-paper shapes with a single gentle light source and subtle cast shadows. Keep a quiet cream background, deep green type and one warm accent. Use generous margins, one central visual, and at most three short text labels. Set Traditional Chinese in a legible sans serif. Avoid branding, mascots, distracting textures behind text and decorative lettering.
