@@ -4,10 +4,14 @@ import json
 import re
 from pathlib import Path
 
-SLIDE_RE = re.compile(r"^#\s*SLIDE\s+(\d+)\s*｜.*$", re.MULTILINE)
+SLIDE_RE = re.compile(r"^#\s*SLIDE\s+(\d+)\s*[｜|].*$", re.MULTILINE)
 HEADING_RE = re.compile(r"^#+\s*SLIDE\b.*$", re.MULTILINE)
-FIELD_RE = re.compile(r"^(?:【(LAYOUT|VISUAL|SPEAKER|KEY MESSAGE)】|\*\*(標題)\*\*[：:])", re.MULTILINE)
+FIELD_RE = re.compile(r"^(?:【(LAYOUT|VISUAL|SPEAKER|KEY MESSAGE)】|\*\*(標題|Title)\*\*[：:])", re.MULTILINE)
 QUOTE_RE = re.compile(r"「([^」]+)」")
+
+def field_name(match):
+    # Both language labels represent the same title field.
+    return match.group(1) or "標題"
 
 def parse_slides(text: str) -> list[tuple[int, dict[str, str]]]:
     """Split a deck into numbered slides. A heading without a number, such as the template's SLIDE XX, or a field given
@@ -15,28 +19,32 @@ def parse_slides(text: str) -> list[tuple[int, dict[str, str]]]:
     bad = [(text.count("\n", 0, match.start()) + 1, match.group(0)) for match in HEADING_RE.finditer(text)
            if not SLIDE_RE.fullmatch(match.group(0))]
     if bad:
-        raise ValueError("SLIDE headings must look like '# SLIDE 05｜...'; renumber_slides.py numbers SLIDE XX headings. "
+        raise ValueError("Use a numbered heading like '# SLIDE 05｜... ' or '# SLIDE 05 | ...'; replace any XX with a unique number. "
                          + "; ".join(f"line {line}: {heading}" for line, heading in bad))
     heads = list(SLIDE_RE.finditer(text))
     slides = []
     for i, head in enumerate(heads):
         block = text[head.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
         marks = list(FIELD_RE.finditer(block))
-        names = [mark.group(1) or mark.group(2) for mark in marks]
+        names = [field_name(mark) for mark in marks]
         repeated = sorted({name for name in names if names.count(name) > 1})
         if repeated:
             raise ValueError(f"SLIDE {head.group(1)} has {', '.join(repeated)} more than once")
         fields = {}
         for j, mark in enumerate(marks):
             stop = marks[j + 1].start() if j + 1 < len(marks) else len(block)
-            fields[mark.group(1) or mark.group(2)] = block[mark.end():stop].strip()
+            fields[field_name(mark)] = block[mark.end():stop].strip()
         slides.append((int(head.group(1)), fields))
     return slides
 
 
 
 def load_deck(path):
-    slides = parse_slides(Path(path).read_text(encoding="utf-8"))
+    try:
+        source = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot read deck {path}: {exc}") from exc
+    slides = parse_slides(source)
     ids = [n for n, _ in slides]
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("Expected one or more uniquely numbered slides.")
