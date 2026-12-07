@@ -2,11 +2,13 @@
 
 A small Codex Skill for turning numbered Markdown slides into paper-cut image prompts, then assembling slide images into a 16:9 PowerPoint with editable speaker notes. The bundled three-slide Skill Talk is an original demo, not a copy of an existing talk.
 
+**[Download the 3-slide demo PPTX](examples/skill-talk/skill-talk.pptx)** · [View the Markdown source](examples/skill-talk/deck.md) · [Run locally without an API key](#try-it-without-an-api-key)
+
 ![Original demo: An AI Skill is a reusable workflow](examples/skill-talk/images/SLIDE_01.png)
 
 ## Try it without an API key
 
-Requires Python 3.10 or newer. From the repository root after installing the dependencies:
+Requires Python 3.10 or newer. From the repository root:
 
 ```sh
 python -m pip install -r requirements.txt
